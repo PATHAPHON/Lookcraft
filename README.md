@@ -31,6 +31,10 @@
 ## Download
 
 - **macOS (Prebuilt `.dmg`)**: [**Download LookCraft-0.1.0.dmg**](https://github.com/PATHAPHON/Lookcraft/releases/latest/download/LookCraft-0.1.0.dmg) — Open the `.dmg` and drag `LookCraft.app` to `Applications`.
+  - **First launch on macOS (ad-hoc signed)**: If macOS Gatekeeper blocks the app on first launch, either **Right-click → Open** (or allow via **System Settings → Privacy & Security → Open Anyway**), or run:
+    ```bash
+    xattr -cr /Applications/LookCraft.app
+    ```
 - All releases: [GitHub Releases](https://github.com/PATHAPHON/Lookcraft/releases)
 
 ## Break Lifecycle
