@@ -5,16 +5,16 @@
 
   <p>
     <a href="#getting-started">
-      <img src="https://img.shields.io/badge/Core-Rust%20FFI-EA580C?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Core" />
+      <img src="https://img.shields.io/badge/Core-Rust%20FFI-18181B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Core" />
     </a>
     <a href="#build--install-on-macos">
-      <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-2563EB?style=for-the-badge&logo=apple&logoColor=white" alt="macOS SwiftUI" />
+      <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-27272A?style=for-the-badge&logo=apple&logoColor=white" alt="macOS SwiftUI" />
     </a>
     <a href="#build-on-linux">
-      <img src="https://img.shields.io/badge/Linux-Swift%20%2B%20GTK4-16A34A?style=for-the-badge&logo=linux&logoColor=white" alt="Linux GTK4" />
+      <img src="https://img.shields.io/badge/Linux-Swift%20%2B%20GTK4-18181B?style=for-the-badge&logo=linux&logoColor=white" alt="Linux GTK4" />
     </a>
     <a href="#features">
-      <img src="https://img.shields.io/badge/Rule-20--20--20%20Eye%20Care-EC4899?style=for-the-badge" alt="20-20-20 Rule" />
+      <img src="https://img.shields.io/badge/Rule-20--20--20%20Eye%20Care-27272A?style=for-the-badge" alt="20-20-20 Rule" />
     </a>
   </p>
 
@@ -115,7 +115,7 @@ Application configuration is persisted as JSON (`config.json`) in the platform's
 ---
 
 <div align="center">
-  <img src="docs/assets/logo-squircle.png" width="48" alt="LookCraft Logo" />
+  <img src="docs/assets/logo-squircle-bw.png" width="48" alt="LookCraft Logo" />
   <br />
   <sub>Built with Rust &amp; Swift for healthier eyes.</sub>
 </div>
