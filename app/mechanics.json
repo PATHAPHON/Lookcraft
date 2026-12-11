@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "values": [
+    {"name": "break_interval", "group": "timer", "value": 1200, "unit": "s", "estimated": true},
+    {"name": "break_duration", "group": "timer", "value": 20, "unit": "s", "estimated": true},
+    {"name": "long_break_threshold", "group": "timer", "value": 3, "unit": "cycles", "estimated": true},
+    {"name": "long_break_duration", "group": "timer", "value": 300, "unit": "s", "estimated": true},
+    {"name": "postpone_duration", "group": "controls", "value": 60, "unit": "s", "estimated": true},
+    {"name": "blink_reminder_enabled", "group": "wellness", "value": true, "source": "binary key blinkReminderEnabled"},
+    {"name": "blink_reminder_frequency", "group": "wellness", "value": 600, "unit": "s", "estimated": true},
+    {"name": "posture_reminder_enabled", "group": "wellness", "value": true, "source": "binary key postureReminderEnabled"},
+    {"name": "posture_reminder_frequency", "group": "wellness", "value": 1800, "unit": "s", "estimated": true}
+  ]
+}

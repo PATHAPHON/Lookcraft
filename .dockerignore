@@ -1,0 +1,7 @@
+app/target
+app/core/target
+app/linux-swift/.build
+dist
+checks
+capture
+investigation.cany
