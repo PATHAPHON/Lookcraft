@@ -115,7 +115,7 @@ Application configuration is persisted as JSON (`config.json`) in the platform's
 ---
 
 <div align="center">
-  <img src="docs/assets/logo-squircle-bw.png" width="48" alt="LookCraft Logo" />
+  <img src="docs/assets/logo-squircle.png" width="48" alt="LookCraft Logo" />
   <br />
   <sub>Built with Rust &amp; Swift for healthier eyes.</sub>
 </div>
