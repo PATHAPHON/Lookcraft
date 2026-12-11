@@ -1,6 +1,35 @@
-# LookCraft
+<div align="center">
+  <img src="docs/assets/hero-banner.svg" width="100%" alt="LookCraft — Cross-platform 20-20-20 screen break & wellness companion" />
 
-LookCraft is a cross-platform screen break & eye-care reminder app built around the 20-20-20 rule, combining a shared Rust core engine (`lookcraft_core`) with native desktop hosts for **macOS** (SwiftUI + AppKit) and **Linux** (Swift + GTK4 / Wayland layer-shell / X11).
+  <br /><br />
+
+  <p>
+    <a href="#getting-started">
+      <img src="https://img.shields.io/badge/Core-Rust%20FFI-EA580C?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Core" />
+    </a>
+    <a href="#build--install-on-macos">
+      <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-2563EB?style=for-the-badge&logo=apple&logoColor=white" alt="macOS SwiftUI" />
+    </a>
+    <a href="#build-on-linux">
+      <img src="https://img.shields.io/badge/Linux-Swift%20%2B%20GTK4-16A34A?style=for-the-badge&logo=linux&logoColor=white" alt="Linux GTK4" />
+    </a>
+    <a href="#features">
+      <img src="https://img.shields.io/badge/Rule-20--20--20%20Eye%20Care-EC4899?style=for-the-badge" alt="20-20-20 Rule" />
+    </a>
+  </p>
+
+  <p>
+    <strong>LookCraft</strong> is a cross-platform screen break &amp; eye-care reminder app built around the <strong>20-20-20 rule</strong>, combining a shared Rust core engine (<code>lookcraft_core</code>) with native desktop hosts for <strong>macOS</strong> (SwiftUI + AppKit) and <strong>Linux</strong> (Swift + GTK4 / Wayland layer-shell / X11).
+  </p>
+</div>
+
+---
+
+## Break Lifecycle
+
+<div align="center">
+  <img src="docs/assets/cycle-showcase.svg" width="100%" alt="LookCraft Break Cycle: Pre-Break Nudge, Frosted Break Overlay, Wellness & Ripple" />
+</div>
 
 ## Features
 
@@ -42,6 +71,8 @@ Lookcraft/
 │   ├── Cargo.toml       # Prototype Cargo manifest
 │   ├── MECHANICS.md     # Extracted break/wellness timing notes
 │   └── mechanics.json   # Timing parameters
+├── docs/
+│   └── assets/          # README squircle logo and animated SVG visuals
 ├── scripts/
 │   ├── bundle_macos.sh  # Build core + compile SwiftUI host into LookCraft.app
 │   └── build_linux.sh   # Build core + compile SwiftPM Linux binary
@@ -80,3 +111,11 @@ docker build -t lookcraft-linux .
 ## Configuration
 
 Application configuration is persisted as JSON (`config.json`) in the platform's application support directory (e.g., `~/Library/Application Support/LookCraft/config.json` on macOS).
+
+---
+
+<div align="center">
+  <img src="docs/assets/logo-squircle.png" width="48" alt="LookCraft Logo" />
+  <br />
+  <sub>Built with Rust &amp; Swift for healthier eyes.</sub>
+</div>
