@@ -4,6 +4,9 @@
   <br /><br />
 
   <p>
+    <a href="https://github.com/PATHAPHON/Lookcraft/releases/latest/download/LookCraft-0.1.0.dmg">
+      <img src="https://img.shields.io/badge/Download-macOS%20.dmg%20(v0.1.0)-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download macOS DMG" />
+    </a>
     <a href="#getting-started">
       <img src="https://img.shields.io/badge/Core-Rust%20FFI-18181B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust Core" />
     </a>
@@ -24,6 +27,11 @@
 </div>
 
 ---
+
+## Download
+
+- **macOS (Prebuilt `.dmg`)**: [**Download LookCraft-0.1.0.dmg**](https://github.com/PATHAPHON/Lookcraft/releases/latest/download/LookCraft-0.1.0.dmg) — Open the `.dmg` and drag `LookCraft.app` to `Applications`.
+- All releases: [GitHub Releases](https://github.com/PATHAPHON/Lookcraft/releases)
 
 ## Break Lifecycle
 
