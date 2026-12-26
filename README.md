@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/hero-banner.svg" width="100%" alt="LookCraft — Cross-platform 20-20-20 screen break & wellness companion" />
+  <img src="docs/assets/hero-banner.svg" width="100%" alt="LookCraft — macOS 20-20-20 screen break & wellness companion" />
 
   <br /><br />
 
@@ -13,16 +13,13 @@
     <a href="#build--install-on-macos">
       <img src="https://img.shields.io/badge/macOS-SwiftUI%20%2B%20AppKit-27272A?style=for-the-badge&logo=apple&logoColor=white" alt="macOS SwiftUI" />
     </a>
-    <a href="#build-on-linux">
-      <img src="https://img.shields.io/badge/Linux-Swift%20%2B%20GTK4-18181B?style=for-the-badge&logo=linux&logoColor=white" alt="Linux GTK4" />
-    </a>
     <a href="#features">
       <img src="https://img.shields.io/badge/Rule-20--20--20%20Eye%20Care-27272A?style=for-the-badge" alt="20-20-20 Rule" />
     </a>
   </p>
 
   <p>
-    <strong>LookCraft</strong> is a cross-platform screen break &amp; eye-care reminder app built around the <strong>20-20-20 rule</strong>, combining a shared Rust core engine (<code>lookcraft_core</code>) with native desktop hosts for <strong>macOS</strong> (SwiftUI + AppKit) and <strong>Linux</strong> (Swift + GTK4 / Wayland layer-shell / X11).
+    <strong>LookCraft</strong> is a macOS screen break &amp; eye-care reminder app built around the <strong>20-20-20 rule</strong>, combining a Rust core engine (<code>lookcraft_core</code>) with a native <strong>macOS</strong> host (SwiftUI + AppKit).
   </p>
 </div>
 
@@ -67,7 +64,6 @@
 | --- | --- | --- |
 | **Shared Core** | [`app/core`](app/core) | Rust static library (`lookcraft_core`) exposing a C FFI (`include/lookcraft_core.h`) for the break timer state machine, config persistence, and usage stats. |
 | **macOS Host** | [`app/macos-swift`](app/macos-swift) | Native SwiftUI + AppKit menu bar app with frosted vibrancy overlays, `ScreenCaptureKit` / `UserNotifications`, and LaunchAgent login support. |
-| **Linux Host** | [`app/linux-swift`](app/linux-swift) | SwiftPM GTK4 application supporting Wayland overlays (`gtk4-layer-shell`) and X11 idle detection (`libXss`). |
 | **Legacy Rust/egui Prototype** | [`app/src`](app/src) | Earlier Rust + `eframe`/`egui` desktop implementation (`app/Cargo.toml`). |
 
 ## Repository Structure
@@ -77,7 +73,6 @@ Lookcraft/
 ├── app/
 │   ├── assets/          # App icon and menu bar icon
 │   ├── core/            # Rust core engine + C FFI header
-│   ├── linux-swift/     # SwiftPM GTK4 Linux host
 │   ├── macos-swift/     # SwiftUI macOS host
 │   ├── src/             # Rust/egui prototype
 │   ├── Cargo.toml       # Prototype Cargo manifest
@@ -85,10 +80,8 @@ Lookcraft/
 │   └── mechanics.json   # Timing parameters
 ├── docs/
 │   └── assets/          # README squircle logo and animated SVG visuals
-├── scripts/
-│   ├── bundle_macos.sh  # Build core + compile SwiftUI host into LookCraft.app
-│   └── build_linux.sh   # Build core + compile SwiftPM Linux binary
-└── Dockerfile           # Ubuntu 24.04 (swift:6.0-noble) Linux build & smoke-test image
+└── scripts/
+    └── bundle_macos.sh  # Build core + compile SwiftUI host into LookCraft.app
 ```
 
 ## Getting Started
@@ -97,7 +90,6 @@ Lookcraft/
 
 - **Rust & Cargo** (`rustup`)
 - **macOS build**: macOS 12+ (Swift compiler `swiftc`, Xcode Command Line Tools, Python 3 with Pillow for icon generation in `bundle_macos.sh`)
-- **Linux build**: Swift 6.0+, `libgtk-4-dev`, `libwayland-dev`, `wayland-protocols`, `libx11-dev`, `libxss-dev`, `pkg-config`, and `gtk4-layer-shell`
 
 ### Build & Install on macOS
 
@@ -107,22 +99,9 @@ Build `lookcraft_core`, compile the SwiftUI macOS host, package `dist/LookCraft.
 ./scripts/bundle_macos.sh
 ```
 
-### Build on Linux
-
-```bash
-./scripts/build_linux.sh
-./dist/linux/lookcraft --smoke-test
-```
-
-### Build & Smoke-Test Linux via Docker
-
-```bash
-docker build -t lookcraft-linux .
-```
-
 ## Configuration
 
-Application configuration is persisted as JSON (`config.json`) in the platform's application support directory (e.g., `~/Library/Application Support/LookCraft/config.json` on macOS).
+Application configuration is persisted as JSON (`config.json`) at `~/Library/Application Support/LookCraft/config.json`.
 
 ---
 

@@ -308,32 +308,15 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    /// Returns the default config file path:
-    /// - macOS: `~/Library/Application Support/LookCraft/config.json`
-    /// - Linux/other: `$XDG_CONFIG_HOME/lookcraft/config.json` or `~/.config/lookcraft/config.json`
+    /// Returns the default config file path: `~/Library/Application Support/LookCraft/config.json`.
     pub fn config_path() -> PathBuf {
-        #[cfg(target_os = "macos")]
-        {
-            let home = std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from("."));
-            home.join("Library")
-                .join("Application Support")
-                .join("LookCraft")
-                .join("config.json")
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let base = std::env::var_os("XDG_CONFIG_HOME")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    std::env::var_os("HOME")
-                        .map(PathBuf::from)
-                        .unwrap_or_else(|| PathBuf::from("."))
-                        .join(".config")
-                });
-            base.join("lookcraft").join("config.json")
-        }
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."));
+        home.join("Library")
+            .join("Application Support")
+            .join("LookCraft")
+            .join("config.json")
     }
 
     /// Loads configuration from the default path, falling back to `Default` if

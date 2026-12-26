@@ -1,6 +1,0 @@
-module CX11 [system] {
-    header "cx11.h"
-    link "X11"
-    link "Xss"
-    export *
-}

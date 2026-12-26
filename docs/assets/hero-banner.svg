@@ -146,7 +146,7 @@
     <text x="0" y="122" fill="url(#titleSilver)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2">LookCraft</text>
 
     <!-- Subtitle -->
-    <text x="2" y="152" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400">Cross-platform screen break &amp; wellness reminder companion</text>
+    <text x="2" y="152" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400">macOS screen break &amp; wellness reminder companion</text>
 
     <!-- Apple Liquid Glass Capsule Pills (matching GlassButton.swift) -->
     <g transform="translate(0, 173)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'SF Pro Text', 'Segoe UI', sans-serif" font-size="12" font-weight="600">
@@ -161,11 +161,6 @@
         <text x="26" y="18" fill="#FAFAFA">macOS SwiftUI</text>
       </g>
       <g transform="translate(258, 0)">
-        <rect width="114" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.28"/>
-        <circle cx="15" cy="14" r="3.5" fill="#D4D4D8"/>
-        <text x="26" y="18" fill="#FAFAFA">Linux GTK4</text>
-      </g>
-      <g transform="translate(382, 0)">
         <rect width="120" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.28"/>
         <circle cx="15" cy="14" r="3.5" fill="#A1A1AA"/>
         <text x="26" y="18" fill="#FAFAFA">Smart Pause</text>

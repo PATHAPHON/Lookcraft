@@ -1,5 +1,0 @@
-module CGtkLayerShell [system] {
-    header "clayershell.h"
-    link "gtk4-layer-shell"
-    export *
-}

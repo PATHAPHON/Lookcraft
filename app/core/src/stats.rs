@@ -64,29 +64,13 @@ pub struct StatsStore {
 
 impl StatsStore {
     pub fn stats_path() -> PathBuf {
-        #[cfg(target_os = "macos")]
-        {
-            let home = std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from("."));
-            home.join("Library")
-                .join("Application Support")
-                .join("LookCraft")
-                .join("stats.json")
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let base = std::env::var_os("XDG_DATA_HOME")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    std::env::var_os("HOME")
-                        .map(PathBuf::from)
-                        .unwrap_or_else(|| PathBuf::from("."))
-                        .join(".local")
-                        .join("share")
-                });
-            base.join("lookcraft").join("stats.json")
-        }
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."));
+        home.join("Library")
+            .join("Application Support")
+            .join("LookCraft")
+            .join("stats.json")
     }
 
     pub fn load() -> Self {
