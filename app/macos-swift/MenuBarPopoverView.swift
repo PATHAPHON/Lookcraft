@@ -181,6 +181,7 @@ private struct ArcShape: Shape {
 }
 
 struct MenuBarPopoverView: View {
+    @Environment(\.dismiss) private var dismissPopover
     @ObservedObject var bridge: CoreBridge
 
     @State private var activeTab: PopoverTab
@@ -511,9 +512,11 @@ struct MenuBarPopoverView: View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 glassActionButton(title: "Break Now", icon: "eye") {
+                    dismissPopover()
                     bridge.startBreak(isLong: false)
                 }
                 glassActionButton(title: "Long Break", icon: "cup.and.saucer") {
+                    dismissPopover()
                     bridge.startBreak(isLong: true)
                 }
             }

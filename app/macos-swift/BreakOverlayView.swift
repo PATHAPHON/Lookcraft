@@ -1,10 +1,259 @@
 import AppKit
+import ApplicationServices
 import AVFoundation
 import SwiftUI
 
 private final class KeyableOverlayWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+}
+
+@MainActor
+private final class BreakKeyboardLock {
+    private struct SuspensionReasons: OptionSet {
+        let rawValue: Int
+        static let screenLocked = SuspensionReasons(rawValue: 1 << 0)
+        static let screenAsleep = SuspensionReasons(rawValue: 1 << 1)
+    }
+
+    private enum LockState {
+        case idle
+        case engaged(savedPresentationOptions: NSApplication.PresentationOptions)
+        case suspended(reasons: SuspensionReasons, savedPresentationOptions: NSApplication.PresentationOptions)
+    }
+
+    private static let breakPresentationOptions: NSApplication.PresentationOptions = [
+        .hideDock,
+        .hideMenuBar,
+        .disableProcessSwitching,
+        .disableHideApplication,
+        .disableAppleMenu,
+    ]
+
+    private var state: LockState = .idle
+    private var localKeyMonitor: Any?
+    private var eventTap: CFMachPort?
+    private var runLoopSource: CFRunLoopSource?
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var onEscape: (() -> Void)?
+    private var onFocusLost: (() -> Void)?
+    private var onFocusRegained: (() -> Void)?
+
+    var isEngaged: Bool {
+        if case .engaged = state { return true }
+        return false
+    }
+
+    func engage(
+        onEscape: @escaping () -> Void,
+        onFocusLost: @escaping () -> Void,
+        onFocusRegained: @escaping () -> Void
+    ) {
+        release()
+
+        let savedOptions = NSApp.presentationOptions
+        self.onEscape = onEscape
+        self.onFocusLost = onFocusLost
+        self.onFocusRegained = onFocusRegained
+        state = .engaged(savedPresentationOptions: savedOptions)
+        registerObservers()
+        activateGuards()
+    }
+
+    func release() {
+        switch state {
+        case .idle:
+            break
+        case .engaged(let saved), .suspended(_, let saved):
+            deactivateGuards(restorePresentationOptions: saved)
+        }
+        removeObservers()
+        onEscape = nil
+        onFocusLost = nil
+        onFocusRegained = nil
+        state = .idle
+    }
+
+    private func suspend(for reason: SuspensionReasons) {
+        switch state {
+        case .idle:
+            return
+        case .engaged(let saved):
+            deactivateGuards(restorePresentationOptions: saved)
+            state = .suspended(reasons: reason, savedPresentationOptions: saved)
+        case .suspended(var reasons, let saved):
+            reasons.insert(reason)
+            state = .suspended(reasons: reasons, savedPresentationOptions: saved)
+        }
+    }
+
+    private func resume(from reason: SuspensionReasons) {
+        guard case .suspended(var reasons, let saved) = state else { return }
+        reasons.remove(reason)
+        guard reasons.isEmpty else {
+            state = .suspended(reasons: reasons, savedPresentationOptions: saved)
+            return
+        }
+        state = .engaged(savedPresentationOptions: saved)
+        activateGuards()
+        onFocusLost?()
+    }
+
+    private func activateGuards() {
+        NSApp.presentationOptions = Self.breakPresentationOptions
+
+        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+            if event.type == .keyDown, event.keyCode == 53, !event.isARepeat {
+                self?.scheduleEscape()
+            }
+            return nil
+        }
+
+        // Gate the global tap on existing trust so breaks never trigger an Accessibility prompt.
+        // Omit flagsChanged so active modifiers cannot get stuck in WindowServer when the break ends.
+        guard AXIsProcessTrusted() else {
+            NSLog("LookCraft: Accessibility trust missing; using local keyboard lock only")
+            return
+        }
+        let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue)
+            | (CGEventMask(1) << CGEventType.keyUp.rawValue)
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: { _, type, event, userInfo in
+                guard let userInfo else {
+                    return Unmanaged.passUnretained(event)
+                }
+                let lock = Unmanaged<BreakKeyboardLock>.fromOpaque(userInfo).takeUnretainedValue()
+                return MainActor.assumeIsolated {
+                    lock.handleTapEvent(type: type, event: event)
+                }
+            },
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else {
+            NSLog("LookCraft: Failed to create global keyboard tap; using local keyboard lock only")
+            return
+        }
+
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        eventTap = tap
+        runLoopSource = source
+        if let source {
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+        CGEvent.tapEnable(tap: tap, enable: true)
+        NSLog("LookCraft: Global keyboard tap active")
+    }
+
+    private func deactivateGuards(restorePresentationOptions saved: NSApplication.PresentationOptions) {
+        if let source = runLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+            runLoopSource = nil
+        }
+        if let tap = eventTap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+            eventTap = nil
+        }
+        if let monitor = localKeyMonitor {
+            NSEvent.removeMonitor(monitor)
+            localKeyMonitor = nil
+        }
+        NSApp.presentationOptions = saved
+    }
+
+    private func registerObservers() {
+        let distributed = DistributedNotificationCenter.default()
+        let workspace = NSWorkspace.shared.notificationCenter
+        let appCenter = NotificationCenter.default
+
+        observers.append((distributed, distributed.addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.suspend(for: .screenLocked) }
+        }))
+        observers.append((distributed, distributed.addObserver(
+            forName: Notification.Name("com.apple.screenIsUnlocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.resume(from: .screenLocked) }
+        }))
+        observers.append((workspace, workspace.addObserver(
+            forName: NSWorkspace.screensDidSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.suspend(for: .screenAsleep) }
+        }))
+        observers.append((workspace, workspace.addObserver(
+            forName: NSWorkspace.screensDidWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.resume(from: .screenAsleep) }
+        }))
+        observers.append((appCenter, appCenter.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isEngaged else { return }
+                self.onFocusLost?()
+            }
+        }))
+        observers.append((appCenter, appCenter.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isEngaged else { return }
+                self.onFocusRegained?()
+            }
+        }))
+    }
+
+    private func removeObservers() {
+        for (center, token) in observers {
+            center.removeObserver(token)
+        }
+        observers.removeAll()
+    }
+
+    private func scheduleEscape() {
+        let handler = onEscape
+        DispatchQueue.main.async {
+            handler?()
+        }
+    }
+
+    private func handleTapEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if isEngaged, let tap = eventTap {
+                CGEvent.tapEnable(tap: tap, enable: true)
+            }
+            return Unmanaged.passUnretained(event)
+        }
+        guard isEngaged else {
+            return Unmanaged.passUnretained(event)
+        }
+        if type == .keyDown || type == .keyUp {
+            if type == .keyDown,
+               event.getIntegerValueField(.keyboardEventKeycode) == 53,
+               event.getIntegerValueField(.keyboardEventAutorepeat) == 0
+            {
+                scheduleEscape()
+            }
+            return nil
+        }
+        return Unmanaged.passUnretained(event)
+    }
 }
 
 struct VisualEffectBackdrop: NSViewRepresentable {
@@ -34,8 +283,13 @@ final class BreakOverlayVisibility: ObservableObject {
 final class BreakOverlayController {
     static let shared = BreakOverlayController()
 
+    private static let refocusBackoffDelays: [TimeInterval] = [0.05, 0.25, 0.75]
+
     private var windows: [NSWindow] = []
-    private var keyMonitor: Any?
+    private var primaryWindow: NSWindow?
+    private let keyboardLock = BreakKeyboardLock()
+    private var refocusWorkItem: DispatchWorkItem?
+    private var refocusAttempts = 0
     private var visibility: BreakOverlayVisibility?
     private var showTask: Task<Void, Never>?
     private var activeMode: BreakMode = .frosted
@@ -184,38 +438,77 @@ final class BreakOverlayController {
 
             win.setFrame(targetFrame, display: true)
             win.displayIfNeeded()
+            win.orderFrontRegardless()
             if isPrimary {
                 win.makeKeyAndOrderFront(nil)
-            } else {
-                win.orderFrontRegardless()
+                primaryWindow = win
             }
             windows.append(win)
         }
 
         NSApp.activate(ignoringOtherApps: true)
 
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak bridge] event in
-            if event.keyCode == 53 { // Escape
+        keyboardLock.engage(
+            onEscape: { [weak bridge] in
                 Task { @MainActor in
                     bridge?.registerEscapePress()
                 }
-                return nil
+            },
+            onFocusLost: { [weak self] in
+                self?.refocusOverlay()
+            },
+            onFocusRegained: { [weak self] in
+                self?.cancelPendingRefocus()
             }
-            return event
+        )
+    }
+
+    func releaseSystemGuards() {
+        cancelPendingRefocus()
+        keyboardLock.release()
+    }
+
+    private func cancelPendingRefocus() {
+        refocusWorkItem?.cancel()
+        refocusWorkItem = nil
+        refocusAttempts = 0
+    }
+
+    private func refocusOverlay() {
+        guard refocusAttempts < Self.refocusBackoffDelays.count else { return }
+        refocusWorkItem?.cancel()
+        let delay = Self.refocusBackoffDelays[refocusAttempts]
+        refocusAttempts += 1
+
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.refocusWorkItem = nil
+            guard !self.windows.isEmpty, self.keyboardLock.isEngaged, !NSApp.isActive else {
+                return
+            }
+            let frontID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+            if frontID == "com.apple.loginwindow" || frontID == "com.apple.SecurityAgent" {
+                return
+            }
+            for win in self.windows {
+                win.orderFrontRegardless()
+            }
+            self.primaryWindow?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
         }
+        refocusWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     func hide() {
         showTask?.cancel()
         showTask = nil
-        if let monitor = keyMonitor {
-            NSEvent.removeMonitor(monitor)
-            keyMonitor = nil
-        }
+        releaseSystemGuards()
         guard !windows.isEmpty else { return }
 
         let toClose = windows
         windows.removeAll()
+        primaryWindow = nil
         visibility?.isPresented = false
         visibility = nil
 
@@ -232,12 +525,10 @@ final class BreakOverlayController {
     private func closeImmediately() {
         showTask?.cancel()
         showTask = nil
-        if let monitor = keyMonitor {
-            NSEvent.removeMonitor(monitor)
-            keyMonitor = nil
-        }
+        releaseSystemGuards()
         let toClose = windows
         windows.removeAll()
+        primaryWindow = nil
         visibility = nil
         for win in toClose {
             win.orderOut(nil)
@@ -749,40 +1040,51 @@ private struct BreakControlsObserverView: View {
 
     @ViewBuilder
     private var footerHintView: some View {
-        if bridge.config.enforcement == .hardcore && bridge.config.double_escape_action == .skipBreak {
-            Text("Hardcore mode: skips disabled")
+        VStack(spacing: 4) {
+            if bridge.config.enforcement == .hardcore && bridge.config.double_escape_action == .skipBreak {
+                Text("Hardcore mode: skips disabled")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.68))
+            } else {
+                let actionText: String = {
+                    switch bridge.config.double_escape_action {
+                    case .snooze5Min:
+                        return bridge.state.snoozes_remaining > 0
+                            ? "twice to snooze 5 min"
+                            : "twice (no snoozes left)"
+                    case .skipBreak:
+                        if bridge.config.enforcement == .balanced && !bridge.state.can_skip_break {
+                            let remainingRatio = max(0.0, 1.0 - Double(bridge.state.balanced_skip_progress))
+                            let waitSecs = max(1, Int(ceil(Double(bridge.config.balanced_skip_delay_secs) * remainingRatio)))
+                            return "twice to skip (unlocks in \(waitSecs)s)"
+                        }
+                        return "twice to skip the break"
+                    }
+                }()
+
+                HStack(spacing: 5) {
+                    Text("Press")
+                    Text("Esc")
+                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(.white.opacity(0.16))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .stroke(.white.opacity(0.28), lineWidth: 0.75)
+                                )
+                        )
+                    Text(actionText)
+                }
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.68))
-        } else {
-            let actionText: String = {
-                switch bridge.config.double_escape_action {
-                case .snooze5Min:
-                    return bridge.state.snoozes_remaining > 0
-                        ? "twice to snooze 5 min"
-                        : "twice (no snoozes left)"
-                case .skipBreak:
-                    return "twice to skip the break"
-                }
-            }()
-
-            HStack(spacing: 5) {
-                Text("Press")
-                Text("Esc")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(.white.opacity(0.16))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                    .stroke(.white.opacity(0.28), lineWidth: 0.75)
-                            )
-                    )
-                Text(actionText)
             }
-            .font(.system(size: 12))
-            .foregroundStyle(.white.opacity(0.68))
+
+            Text("Keyboard paused during break")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.5))
         }
     }
 }

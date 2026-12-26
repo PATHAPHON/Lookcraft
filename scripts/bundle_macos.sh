@@ -60,6 +60,7 @@ swiftc -O \
   -framework ImageIO \
   -framework AVFoundation \
   -framework ScreenCaptureKit \
+  -framework ApplicationServices \
   -o "$BINARY_PATH"
 
 echo "==> Generating 1024x1024 LookCraft icon from app_logo.jpg..."
@@ -157,6 +158,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

@@ -1,8 +1,23 @@
 import AppKit
 import SwiftUI
 
+private final class LookCraftAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        BreakOverlayController.shared.releaseSystemGuards()
+    }
+}
+
 @main
 struct LookCraftApp: App {
+    @NSApplicationDelegateAdaptor(LookCraftAppDelegate.self) private var appDelegate
     @StateObject private var bridge = CoreBridge()
 
     init() {
